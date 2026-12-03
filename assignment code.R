@@ -166,10 +166,15 @@ print(mc_results_Mil)
 d1 = (log(S0/K) + maturity * (r + theta / 2)) / (sqrt(theta) * sqrt(maturity))
 d2 = d1 - sqrt(theta) * sqrt(maturity)
 # European Put option in the Black-Scholes market
-put = pnorm(-d2) * K *exp(-r * maturity) - pnorm(-d1) * S0
-put
+BS_put = pnorm(-d2) * K *exp(-r * maturity) - pnorm(-d1) * S0
+print(BS_put)
 
-#Comment about b (ii) vs b (i)
+# # Comment about b (ii) vs b (i)
+# In the Black-Scholes model volatility is set at sqrt(0.06),
+# compared to a much higher initial volatility of 0.3 in the Monte Carlo simulation in (i)
+# The volatility in the Monte Carlo simulations are being set to be positive to handle the sqrt
+# This leads to the put price for Black-Scholes being significantly lower
+# than the Monte Carlo simulations
 
 
 # Payoff function defined for parts (c) and (d)
@@ -257,4 +262,51 @@ b_star_EM
 b_star_Mil
 
 # (d) (ii)
+
+M_d <- 10000
+N_d <- 1000
+
+mat_d_EM <- SVEM(S0, V0, r, xi, theta, kappa, rho, M_d, N_d)
+mat_d_Mil <- SVMil(S0, V0, r, xi, theta, kappa, rho, M_d, N_d)
+
+S_T_d_EM <- mat_d_EM[nrow(mat_d_EM), ]
+S_T_d_Mil <- mat_d_Mil[nrow(mat_d_Mil), ]
+
+Y_d_EM <- payoff_mat(mat_d_EM, K, BU, r, maturity)
+Y_d_Mil <- payoff_mat(mat_d_Mil, K, BU, r, maturity)
+
+# Control-variate-adjusted payoffs using coefficients b* from (d)(i)
+E_ST <- S0 * exp(r * maturity)
+Y_CV_EM <- Y_d_EM - b_star_EM * (S_T_d_EM - E_ST)
+Y_CV_Mil <- Y_d_Mil - b_star_Mil * (S_T_d_Mil - E_ST)
+
+price_CV_EM <- mean(Y_CV_EM)
+price_CV_Mil <- mean(Y_CV_Mil)
+
+# Standard errors and 95% Confidence Intervals
+se_d_EM <- sd(Y_CV_EM) / sqrt(M_d)
+se_d_Mil <- sd(Y_CV_Mil) / sqrt(M_d)
+z <- qnorm(0.975)
+
+CI_d_EM <- c(price_CV_EM - z * se_d_EM, price_CV_EM + z * se_d_EM)
+CI_d_Mil <- c(price_CV_Mil - z * se_d_Mil, price_CV_Mil + z * se_d_Mil)
+
+# Variance Reduction Factor (VRF)
+VRF_EM <- var(Y_d_EM) / var(Y_CV_EM)
+VRF_Mil <- var(Y_d_Mil) / var(Y_CV_Mil)
+
+# Display results
+cat("--- Euler-Maruyama Control Variate ---\n")
+cat("Price Estimate:", price_CV_EM, "\n")
+cat("Standard Error:", se_d_EM, "\n")
+cat("95% CI: [", CI_d_EM[1], ",", CI_d_EM[2], "]\n")
+cat("Variance Reduction Factor:", VRF_EM, "\n\n")
+
+cat("--- Milstein Control Variate ---\n")
+cat("Price Estimate:", price_CV_Mil, "\n")
+cat("Standard Error:", se_d_Mil, "\n")
+cat("95% CI: [", CI_d_Mil[1], ",", CI_d_Mil[2], "]\n")
+cat("Variance Reduction Factor:", VRF_Mil, "\n")
+
+# (d) (iii)
 
