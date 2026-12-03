@@ -226,7 +226,6 @@ print(mc_bc_compare)
 # CI = mean +- z_alpha * sd/sqrt(n)
 
 
-
 se_EM <- sd(payoff_c_EM) / sqrt(M_c)
 se_Mil <- sd(payoff_c_Mil) / sqrt(M_c)
 z <- qnorm(0.975)
@@ -238,6 +237,37 @@ cat("Confidence interval for the Euler-Maruyama approach is [", CI_EM[1], ", ", 
 cat("Confidence interval for the Milstein approach is [", CI_Mil[1], ", ", CI_Mil[2], "]\n")
 
 
+# (c) (iii)
+
+# Taking fixed M, we explore the pricing estimate with a variety of N
+
+# Use the same varialbe M_c from (c) (i)
+
+N_c_iii <- c(10, 50, 100, 500, 1000, 2000)
+
+avg_price_c_iii <- matrix(NA, ncol = length(N_c_iii), nrow = 2)
+
+for (i in 1:length(N_c_iii)) {
+  mat_c_iii_EM <- SVEM(S0, V0, r, xi, theta, kappa, rho, M_c, N_c_iii[i])
+  mat_c_iii_Mil <- SVMil(S0, V0, r, xi, theta, kappa, rho, M_c, N_c_iii[i])
+
+  payoff_c_iii_EM <- payoff_mat(mat_c_iii_EM, K, BU, r, maturity)
+  payoff_c_iii_Mil <- payoff_mat(mat_c_iii_Mil, K, BU, r, maturity)
+
+  avg_price_c_iii[1, i] <- mean(payoff_c_iii_EM)
+  avg_price_c_iii[2,i] <- mean(payoff_c_iii_Mil)
+}
+
+results_c_iii <- as.data.frame(avg_price_c_iii)
+rownames(results_c_iii) <- c("Euler-Maruyama", "Milstein")
+colnames(results_c_iii) <- c("N = 10", "N = 50", "N = 100", "N = 500", "N = 1000", "N = 2000")
+
+
+print(results_c_iii)
+
+# Notably, the results were higher for the smallest N (18-20) and for the larger
+# values of N is reduces down to 15, 14 before settling between 12.5-13.5 for all values
+# of N 500 and above
 
 # (d) (i)
 
