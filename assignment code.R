@@ -7,7 +7,7 @@ V0 <- 0.3
 r <- 0.04
 xi <- 0.5
 theta <- 0.06
-kappa <- 0.8
+kappa <- 1.8
 rho <- -0.2
 
 K <- 110
@@ -33,12 +33,12 @@ BM <- function(rho, maturity, N, M) {
 
 # Euler-Maruyama scheme
 # Defining SVEM function to calculate V_t and then S_t within itself.
-SVEM <- function(S0, V0, r, xi, theta, kappa, rho, M, N) {
+SVEM <- function(S0, V0, r, xi, theta, kappa, rho, M, N, maturity) {
   h <- maturity / N
   t <- seq(0, maturity, by = h)
 
   # Create S and V to calculate concurrently, since the V_t value is needed to
-  # Calculate the S_t value
+  # Calculate the S_t+1 value
   S_mat <- matrix(NA, nrow = N+1, ncol = M)
   V_mat <- matrix(NA, nrow = N+1, ncol = M)
 
@@ -56,7 +56,7 @@ SVEM <- function(S0, V0, r, xi, theta, kappa, rho, M, N) {
     S_i <- S_mat[i, ]
 
     # V_pos is V_i if V_i is non-negative, and is 0 if negative
-    V_pos <- max(V_i, 0)
+    V_pos <- pmax(V_i, 0)
 
     V_mat[i+1, ] <- V_i + kappa * (theta - V_i) * h + xi * (V_i^2) * dWv[i, ]
 
@@ -69,13 +69,13 @@ SVEM <- function(S0, V0, r, xi, theta, kappa, rho, M, N) {
 
 test_N_a_i <- 20
 test_M_a_i <- 20
-test_sample_a_i <- SVEM(S0, V0, r, xi, theta, kappa, rho, test_M_a_i, test_N_a_i)
+test_sample_a_i <- SVEM(S0, V0, r, xi, theta, kappa, rho, test_M_a_i, test_N_a_i, maturity)
 
 # Adjustments to Euler-Maruyama function: since sqrt(V_t) is not defined for V_t<0
 # For the calculation of S_t, sqrt(max(V_t, 0)) is used instead.
 
 # Milstein scheme function
-SVMil <- function(S0, V0, r, xi, theta, kappa, rho, M, N) {
+SVMil <- function(S0, V0, r, xi, theta, kappa, rho, M, N, maturity) {
   h <- maturity / N
   t <- seq(0, maturity, by = h)
 
@@ -97,7 +97,7 @@ SVMil <- function(S0, V0, r, xi, theta, kappa, rho, M, N) {
     V_i <- V_mat[i, ]
     S_i <- S_mat[i, ]
 
-    V_pos <- max(V_i, 0)
+    V_pos <- pmax(V_i, 0)
 
     # Milstein addition to V
     V_mat[i+1, ] <- V_i + kappa * (theta - V_i) * h + xi * (V_i^2) * dWv[i, ] + xi^2 * (V_i^3) * (dWv[i, ]^2 - h)
@@ -109,6 +109,9 @@ SVMil <- function(S0, V0, r, xi, theta, kappa, rho, M, N) {
   return(S_mat)
 
 }
+
+# Similarly to EM scheme, adjustments to Milstein function: since sqrt(V_t) is not defined for V_t<0
+# V_pos = max(V_t, 0) is used for the calculation of S_t instead.
 
 
 # (b) (i)
@@ -126,8 +129,8 @@ mc_mat_Mil <- matrix(data=NA, nrow = len_n, ncol = len_m)
 
 for (i in 1:len_n){
   for (j in 1:len_m) {
-    EM <- SVEM(S0, V0, r, xi, theta, kappa, rho, M_list[j], N_list[i])
-    Mil <- SVMil(S0, V0, r, xi, theta, kappa, rho, M_list[j], N_list[i])
+    EM <- SVEM(S0, V0, r, xi, theta, kappa, rho, M_list[j], N_list[i], maturity)
+    Mil <- SVMil(S0, V0, r, xi, theta, kappa, rho, M_list[j], N_list[i], maturity)
 
     S_T_EM <- EM[nrow(EM), ]
     S_T_Mil <- Mil[nrow(Mil), ]
@@ -154,10 +157,9 @@ colnames(mc_results_Mil) <- c("10 paths", "100 paths", "1000 paths", "5000 paths
 print(mc_results_EM)
 print(mc_results_Mil)
 
-# There is a higher prevalence of results = 0 for the 10 paths, particularly in the
-# Euler-Maruyama scheme
+# There is a higher prevalence of results = 0 for the 10 paths
 
-# There is overall agreement of results from 21-27 in both methods at the larger sample sizes.
+# There is overall agreement of results around 15-18 in both methods at the larger sample sizes.
 
 
 # (b) (ii)
@@ -191,8 +193,8 @@ M_c <- 10000
 N_c <- 1000
 
 # Matrices of M paths of length N+1 using EM and Mil
-mat_c_EM <- SVEM(S0, V0, r, xi, theta, kappa, rho, M_c, N_c)
-mat_c_Mil <- SVMil(S0, V0, r, xi, theta, kappa, rho, M_c, N_c)
+mat_c_EM <- SVEM(S0, V0, r, xi, theta, kappa, rho, M_c, N_c, maturity)
+mat_c_Mil <- SVMil(S0, V0, r, xi, theta, kappa, rho, M_c, N_c, maturity)
 
 payoff_c_EM <- payoff_mat(mat_c_EM, K, BU, r, maturity)
 payoff_c_Mil <- payoff_mat(mat_c_Mil, K, BU, r, maturity)
@@ -206,7 +208,7 @@ rownames(results_c_i) <- c("Euler-Maruyama", "Milstein")
 
 print(results_c_i)
 
-# The average result reflects a large quantity of zeroes and several more higher
+# The average result of the up-and-out put reflects a large quantity of zeroes and several more higher
 # values, since the Monte Carlo estimation is done with a mean, this reduces the
 # final result.
 
@@ -217,7 +219,7 @@ colnames(mc_bc_compare) <- c("Up-and-out put", "Conventional put")
 rownames(mc_bc_compare) <- c("Euler-Maruyama", "Milstein")
 print(mc_bc_compare)
 
-# The average result from the Up-and-out put is significantly lower because more zeros
+# The average result from the Up-and-out put is notably lower because more zeros
 # occur in the dataset due to the indicator function (1_{M_T < B_U})
 
 # (c) (ii)
@@ -248,8 +250,8 @@ N_c_iii <- c(10, 50, 100, 500, 1000, 2000)
 avg_price_c_iii <- matrix(NA, ncol = length(N_c_iii), nrow = 2)
 
 for (i in 1:length(N_c_iii)) {
-  mat_c_iii_EM <- SVEM(S0, V0, r, xi, theta, kappa, rho, M_c, N_c_iii[i])
-  mat_c_iii_Mil <- SVMil(S0, V0, r, xi, theta, kappa, rho, M_c, N_c_iii[i])
+  mat_c_iii_EM <- SVEM(S0, V0, r, xi, theta, kappa, rho, M_c, N_c_iii[i], maturity)
+  mat_c_iii_Mil <- SVMil(S0, V0, r, xi, theta, kappa, rho, M_c, N_c_iii[i], maturity)
 
   payoff_c_iii_EM <- payoff_mat(mat_c_iii_EM, K, BU, r, maturity)
   payoff_c_iii_Mil <- payoff_mat(mat_c_iii_Mil, K, BU, r, maturity)
@@ -266,7 +268,7 @@ colnames(results_c_iii) <- c("N = 10", "N = 50", "N = 100", "N = 500", "N = 1000
 print(results_c_iii)
 
 # Notably, the results were higher for the smallest N (18-20) and for the larger
-# values of N is reduces down to 15, 14 before settling between 12.5-13.5 for all values
+# values of N, the results decrease before settling between 12.5-13.5 for all values
 # of N 500 and above
 
 # (d) (i)
@@ -275,8 +277,8 @@ print(results_c_iii)
 N <- 1000
 M0 <- 5000
 
-EM <- SVEM(S0, V0, r, xi, theta, kappa, rho, M0, N)
-Mil <- SVMil(S0, V0, r, xi, theta, kappa, rho, M0, N)
+EM <- SVEM(S0, V0, r, xi, theta, kappa, rho, M0, N, maturity)
+Mil <- SVMil(S0, V0, r, xi, theta, kappa, rho, M0, N, maturity)
 
 S_T_EM <- EM[nrow(EM), ]
 S_T_Mil <- Mil[nrow(Mil), ]
@@ -296,7 +298,7 @@ b_star_Mil
 M_d <- 10000
 N_d <- 1000
 
-mat_d_EM <- SVEM(S0, V0, r, xi, theta, kappa, rho, M_d, N_d)
+mat_d_EM <- SVEM(S0, V0, r, xi, theta, kappa, rho, M_d, N_d, maturity)
 mat_d_Mil <- SVMil(S0, V0, r, xi, theta, kappa, rho, M_d, N_d)
 
 S_T_d_EM <- mat_d_EM[nrow(mat_d_EM), ]
