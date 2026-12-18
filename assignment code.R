@@ -17,12 +17,23 @@ BU <- 130
 maturity <- 2
 
 # Brownian motion function
-BM <- function(rho, maturity, N, M) {
+BM <- function(rho, maturity, N, M, at = FALSE) {
   # Define step size
   h <- maturity / N
-  # Generate 2 vectors of standard normal random variables
-  Z1 <- rnorm(N*M)
-  Z2 <- rnorm(N*M)
+    
+  if (at) {
+    # Generate half the number of standard normal random variables needed
+    Z1_half <- rnorm(N*M/2)
+    Z2_half <- rnorm(N*M/2)
+    # Create antithetic pairs
+    Z1 <- c(Z1_half, -Z1_half)
+    Z2 <- c(Z2_half, -Z2_half)
+  } else {
+    # Generate 2 vectors of standard normal random variables
+    Z1 <- rnorm(N*M)
+    Z2 <- rnorm(N*M)
+  }
+
   # Correlated Brownian motions
   W_v <- sqrt(h) * Z1
   W_s <- sqrt(h) * (rho * Z1 + sqrt(1 - rho^2) * Z2)
@@ -33,7 +44,7 @@ BM <- function(rho, maturity, N, M) {
 
 # Euler-Maruyama scheme
 # Defining SVEM function to calculate V_t and then S_t within itself.
-SVEM <- function(S0, V0, r, xi, theta, kappa, rho, M, N, maturity) {
+SVEM <- function(S0, V0, r, xi, theta, kappa, rho, M, N, maturity, at = FALSE) {
   h <- maturity / N
   t <- seq(0, maturity, by = h)
 
@@ -46,7 +57,7 @@ SVEM <- function(S0, V0, r, xi, theta, kappa, rho, M, N, maturity) {
   V_mat[1, ] <- V0
 
   # Correlated Brownian motions
-  dW <- BM(rho, maturity, N, M)
+  dW <- BM(rho, maturity, N, M, at)
   dWv <- matrix(dW$W_v, nrow = N, ncol = M)
   dWs <- matrix(dW$W_s, nrow = N, ncol = M)
 
@@ -75,7 +86,7 @@ test_sample_a_i <- SVEM(S0, V0, r, xi, theta, kappa, rho, test_M_a_i, test_N_a_i
 # For the calculation of S_t, sqrt(max(V_t, 0)) is used instead.
 
 # Milstein scheme function
-SVMil <- function(S0, V0, r, xi, theta, kappa, rho, M, N, maturity) {
+SVMil <- function(S0, V0, r, xi, theta, kappa, rho, M, N, maturity, at = FALSE) {
   h <- maturity / N
   t <- seq(0, maturity, by = h)
 
@@ -88,7 +99,7 @@ SVMil <- function(S0, V0, r, xi, theta, kappa, rho, M, N, maturity) {
   V_mat[1, ] <- V0
 
   # Correlated Brownian motions
-  dW <- BM(rho, maturity, N, M)
+  dW <- BM(rho, maturity, N, M, at)
   dWv <- matrix(dW$W_v, nrow = N, ncol = M)
   dWs <- matrix(dW$W_s, nrow = N, ncol = M)
 
@@ -173,7 +184,7 @@ print(BS_put)
 
 # # Comment about b (ii) vs b (i)
 # In the Black-Scholes model volatility is set at sqrt(0.06),
-# compared to a much higher initial volatility of 0.3 in the Monte Carlo simulation in (i)
+# compared to a much higher initial volatility of sqrt(0.3) in the Monte Carlo simulation in (i)
 # The volatility in the Monte Carlo simulations are being set to be positive to handle the sqrt
 # This leads to the put price for Black-Scholes being significantly lower
 # than the Monte Carlo simulations
@@ -299,7 +310,7 @@ M_d <- 10000
 N_d <- 1000
 
 mat_d_EM <- SVEM(S0, V0, r, xi, theta, kappa, rho, M_d, N_d, maturity)
-mat_d_Mil <- SVMil(S0, V0, r, xi, theta, kappa, rho, M_d, N_d)
+mat_d_Mil <- SVMil(S0, V0, r, xi, theta, kappa, rho, M_d, N_d, maturity)
 
 S_T_d_EM <- mat_d_EM[nrow(mat_d_EM), ]
 S_T_d_Mil <- mat_d_Mil[nrow(mat_d_Mil), ]
@@ -307,7 +318,7 @@ S_T_d_Mil <- mat_d_Mil[nrow(mat_d_Mil), ]
 Y_d_EM <- payoff_mat(mat_d_EM, K, BU, r, maturity)
 Y_d_Mil <- payoff_mat(mat_d_Mil, K, BU, r, maturity)
 
-# Control-variate-adjusted payoffs using coefficients b* from (d)(i)
+# Payoffs using coefficients b* from (d)(i)
 E_ST <- S0 * exp(r * maturity)
 Y_CV_EM <- Y_d_EM - b_star_EM * (S_T_d_EM - E_ST)
 Y_CV_Mil <- Y_d_Mil - b_star_Mil * (S_T_d_Mil - E_ST)
@@ -315,7 +326,6 @@ Y_CV_Mil <- Y_d_Mil - b_star_Mil * (S_T_d_Mil - E_ST)
 price_CV_EM <- mean(Y_CV_EM)
 price_CV_Mil <- mean(Y_CV_Mil)
 
-# Standard errors and 95% Confidence Intervals
 se_d_EM <- sd(Y_CV_EM) / sqrt(M_d)
 se_d_Mil <- sd(Y_CV_Mil) / sqrt(M_d)
 z <- qnorm(0.975)
@@ -327,18 +337,83 @@ CI_d_Mil <- c(price_CV_Mil - z * se_d_Mil, price_CV_Mil + z * se_d_Mil)
 VRF_EM <- var(Y_d_EM) / var(Y_CV_EM)
 VRF_Mil <- var(Y_d_Mil) / var(Y_CV_Mil)
 
-# Display results
-cat("--- Euler-Maruyama Control Variate ---\n")
-cat("Price Estimate:", price_CV_EM, "\n")
-cat("Standard Error:", se_d_EM, "\n")
-cat("95% CI: [", CI_d_EM[1], ",", CI_d_EM[2], "]\n")
-cat("Variance Reduction Factor:", VRF_EM, "\n\n")
+results_d_ii <- data.frame(
+  Price = c(price_CV_EM, price_CV_Mil),
+  SE = c(se_d_EM, se_d_Mil),
+  CI_Lower = c(CI_d_EM[1], CI_d_Mil[1]),
+  CI_Upper = c(CI_d_EM[2], CI_d_Mil[2]),
+  VRF = c(VRF_EM, VRF_Mil),
+  row.names = c("Euler-Maruyama", "Milstein")
+)
 
-cat("--- Milstein Control Variate ---\n")
-cat("Price Estimate:", price_CV_Mil, "\n")
-cat("Standard Error:", se_d_Mil, "\n")
-cat("95% CI: [", CI_d_Mil[1], ",", CI_d_Mil[2], "]\n")
-cat("Variance Reduction Factor:", VRF_Mil, "\n")
+print(results_d_ii)
 
 # (d) (iii)
 
+EM_at_pilot <- SVEM(S0, V0, r, xi, theta, kappa, rho, M0, N, maturity, at = TRUE)
+Mil_at_pilot <- SVMil(S0, V0, r, xi, theta, kappa, rho, M0, N, maturity, at = TRUE)
+
+S_T_pilot_raw_EM <- EM_at_pilot[nrow(EM_at_pilot), ]
+S_T_pilot_raw_Mil <- Mil_at_pilot[nrow(Mil_at_pilot), ]
+
+S_T_at_EM <- (S_T_pilot_raw_EM[1:(M0 / 2)] + S_T_pilot_raw_EM[(M0 / 2 + 1):M0]) / 2
+S_T_at_Mil <- (S_T_pilot_raw_Mil[1:(M0 / 2)] + S_T_pilot_raw_Mil[(M0 / 2 + 1):M0]) / 2
+
+Y_pilot_raw_EM <- payoff_mat(EM_at_pilot, K, BU, r, maturity)
+Y_pilot_raw_Mil <- payoff_mat(Mil_at_pilot, K, BU, r, maturity)
+
+Y_at_EM <- (Y_pilot_raw_EM[1:(M0 / 2)] + Y_pilot_raw_EM[(M0 / 2 + 1):M0]) / 2
+Y_at_Mil <- (Y_pilot_raw_Mil[1:(M0 / 2)] + Y_pilot_raw_Mil[(M0 / 2 + 1):M0]) / 2
+
+b_star_at_EM <- cov(Y_at_EM, S_T_at_EM) / var(S_T_at_EM)
+b_star_at_Mil <- cov(Y_at_Mil, S_T_at_Mil) / var(S_T_at_Mil)
+
+b_star_at_EM
+b_star_at_Mil
+
+
+mat_d_at_EM <- SVEM(S0, V0, r, xi, theta, kappa, rho, M_d, N_d, maturity, at = TRUE)
+mat_d_at_Mil <- SVMil(S0, V0, r, xi, theta, kappa, rho, M_d, N_d, maturity, at = TRUE)
+
+S_T_d_raw_EM <- mat_d_at_EM[nrow(mat_d_at_EM), ]
+S_T_d_raw_Mil <- mat_d_at_Mil[nrow(mat_d_at_Mil), ]
+
+S_T_d_at_EM <- (S_T_d_raw_EM[1:(M_d / 2)] + S_T_d_raw_EM[(M_d / 2 + 1):M_d]) / 2
+S_T_d_at_Mil <- (S_T_d_raw_Mil[1:(M_d / 2)] + S_T_d_raw_Mil[(M_d / 2 + 1):M_d]) / 2
+
+Y_d_raw_EM <- payoff_mat(mat_d_at_EM, K, BU, r, maturity)
+Y_d_raw_Mil <- payoff_mat(mat_d_at_Mil, K, BU, r, maturity)
+
+Y_d_at_EM <- (Y_d_raw_EM[1:(M_d / 2)] + Y_d_raw_EM[(M_d / 2 + 1):M_d]) / 2
+Y_d_at_Mil <- (Y_d_raw_Mil[1:(M_d / 2)] + Y_d_raw_Mil[(M_d / 2 + 1):M_d]) / 2
+
+# Combined antithetic + Control-Variate adjusted payoffs
+E_ST <- S0 * exp(r * maturity)
+Y_ACV_EM <- Y_d_at_EM - b_star_at_EM * (S_T_d_at_EM - E_ST)
+Y_ACV_Mil <- Y_d_at_Mil - b_star_at_Mil * (S_T_d_at_Mil - E_ST)
+
+price_ACV_EM <- mean(Y_ACV_EM)
+price_ACV_Mil <- mean(Y_ACV_Mil)
+
+se_ACV_EM <- sd(Y_ACV_EM) / sqrt(M_d / 2)
+se_ACV_Mil <- sd(Y_ACV_Mil) / sqrt(M_d / 2)
+
+CI_ACV_EM <- c(price_ACV_EM - z * se_ACV_EM, price_ACV_EM + z * se_ACV_EM)
+CI_ACV_Mil <- c(price_ACV_Mil - z * se_ACV_Mil, price_ACV_Mil + z * se_ACV_Mil)
+
+se_crude_EM <- sd(Y_d_EM) / sqrt(M_d)
+se_crude_Mil <- sd(Y_d_Mil) / sqrt(M_d)
+
+VRF_ACV_EM <- (se_crude_EM^2) / (se_ACV_EM^2)
+VRF_ACV_Mil <- (se_crude_Mil^2) / (se_ACV_Mil^2)
+
+results_d_iii <- data.frame(
+  Price = c(price_ACV_EM, price_ACV_Mil),
+  SE = c(se_ACV_EM, se_ACV_Mil),
+  CI_Lower = c(CI_ACV_EM[1], CI_ACV_Mil[1]),
+  CI_Upper = c(CI_ACV_EM[2], CI_ACV_Mil[2]),
+  VRF = c(VRF_ACV_EM, VRF_ACV_Mil),
+  row.names = c("Euler-Maruyama", "Milstein")
+)
+
+print(results_d_iii)
