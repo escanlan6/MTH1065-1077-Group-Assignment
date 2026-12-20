@@ -1,7 +1,7 @@
 # MTH1077 Group Assignment - Up-and-out put - Eoghan Scanlan and Emma Hopkins
 # Group number = 6 -> a = 8
 
-# set.seed(2026)
+set.seed(2026)
 # Defining all variables
 S0 <- 110
 V0 <- 0.3
@@ -128,34 +128,33 @@ len_N_b <- length(N_b)
 M_b <- c(10, 100, 1000, 5000, 10000)
 len_M_b <- length(M_b)
 
-price_b_EM <- matrix(data=NA, nrow = len_N_b, ncol = len_M_b)
-price_b_Mil <- matrix(data=NA, nrow = len_n, ncol = len_m)
+price_b_EM <- matrix(data = NA, nrow = len_N_b, ncol = len_M_b)
+price_b_Mil <- matrix(data = NA, nrow = len_N_b, ncol = len_M_b)
 
+for (i in 1:len_N_b) {
+  for (j in 1:len_M_b) {
+    mat_b_EM <- SVEM(S0, V0, r, xi, theta, kappa, rho, M_b[j], N_b[i], maturity)
+    mat_b_Mil <- SVMil(S0, V0, r, xi, theta, kappa, rho, M_b[j], N_b[i], maturity)
 
-for (i in 1:len_n){
-  for (j in 1:len_m) {
-    mat_b_EM <- SVEM(S0, V0, r, xi, theta, kappa, rho, M_list[j], N_list[i], maturity)
-    mat_b_Mil <- SVMil(S0, V0, r, xi, theta, kappa, rho, M_list[j], N_list[i], maturity)
+    S_T_b_EM <- mat_b_EM[nrow(mat_b_EM), ]
+    S_T_b_Mil <- mat_b_Mil[nrow(mat_b_Mil), ]
 
-    S_T_b_EM <- EM[nrow(EM), ]
-    S_T_b_Mil <- Mil[nrow(Mil), ]
-
-    payoff_b_EM <- pmax(K - S_T_EM, 0)
-    payoff_b_Mil <- pmax(K - S_T_Mil, 0)
+    payoff_b_EM <- pmax(K - S_T_b_EM, 0)
+    payoff_b_Mil <- pmax(K - S_T_b_Mil, 0)
     
     # Discounted payoff:
     price_b_EM[i, j] <- exp(-r * maturity) * mean(payoff_b_EM)
-    price_b_Mil[i, j] <- exp(-r * maturity) * mean(p_Mil)
+    price_b_Mil[i, j] <- exp(-r * maturity) * mean(payoff_b_Mil)
 
   }
 }
 
 # Making data frame of results for cleaner tabulation
-results_b_i_EM <- as.data.frame(mc_mat_EM)
+results_b_i_EM <- as.data.frame(price_b_EM)
 rownames(results_b_i_EM) <- c("5 steps", "10 steps", "100 steps", "1000 steps")
 colnames(results_b_i_EM) <- c("10 paths", "100 paths", "1000 paths", "5000 paths", "10000 paths")
 
-results_b_i_Mil <- as.data.frame(mc_mat_Mil)
+results_b_i_Mil <- as.data.frame(price_b_Mil)
 rownames(results_b_i_Mil) <- c("5 steps", "10 steps", "100 steps", "1000 steps")
 colnames(results_b_i_Mil) <- c("10 paths", "100 paths", "1000 paths", "5000 paths", "10000 paths")
 
