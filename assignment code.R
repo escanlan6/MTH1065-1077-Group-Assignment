@@ -1,7 +1,7 @@
 # MTH1077 Group Assignment - Up-and-out put - Eoghan Scanlan and Emma Hopkins
 # Group number = 6 -> a = 8
 
-set.seed(2026)
+# set.seed(2026)
 # Defining all variables
 S0 <- 110
 V0 <- 0.3
