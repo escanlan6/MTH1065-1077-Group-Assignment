@@ -1,7 +1,7 @@
 # MTH1077 Group Assignment - Up-and-out put - Eoghan Scanlan and Emma Hopkins
 # Group number = 6 -> a = 8
 
-set.seed(1078)
+# set.seed(2026)
 # Defining all variables
 S0 <- 110
 V0 <- 0.3
@@ -164,7 +164,7 @@ print(results_b_i_Mil)
 
 # There is a higher prevalence of results = 0 for the 10 paths
 
-# There is overall agreement of results around 15-18 in both methods at the larger sample sizes.
+# There is overall agreement of results around 16-18 in both methods at the larger sample sizes.
 
 
 # (b) (ii)
@@ -277,8 +277,8 @@ colnames(results_c_iii) <- c("N = 10", "N = 50", "N = 100", "N = 500", "N = 1000
 
 print(results_c_iii)
 
-# Notably, the results were higher for the smallest N (18-20) and for the larger
-# values of N, the results decrease before settling between 12.5-13.5 for all values
+# Notably, the results were higher for the smallest N (14-15) and for the larger
+# values of N, the results decrease before settling between 10.5-11.5 for all values
 # of N 500 and above
 
 # (d) (i)
@@ -347,7 +347,7 @@ results_d_ii <- data.frame(
 
 print(results_d_ii)
 
-# VRF was approx 1.4 for both schemes, meaning a variance reduction
+# VRF was approximately 1.4 for both schemes, meaning a variance reduction
 # of around 29% was achieved using the control variate method. 
 # This implies that the sample size would need to be increased by 40% 
 # to achieve the same variance without the control variate method.
@@ -426,7 +426,7 @@ results_d_iii <- data.frame(
 print(results_d_iii)
 
 # Combining the antithetic variates method with the control variates method nearly 
-# doubles the VRF, with values of approximately 2.4 to 2.6 for both schemes. 
+# doubles the VRF, with values of approximately 2.4-2.5 for both schemes. 
 # For this type of option, these two variance reduction methods work 
 # well together because they reduce variance in different ways.
 # This produces strong results, with both schemes giving almost identical prices.
