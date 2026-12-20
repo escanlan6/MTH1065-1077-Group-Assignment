@@ -152,15 +152,15 @@ for (i in 1:len_n){
 
 # Making data frame of results for cleaner tabulation
 results_b_i_EM <- as.data.frame(mc_mat_EM)
-rownames(mc_results_EM) <- c("5 steps", "10 steps", "100 steps", "1000 steps")
-colnames(mc_results_EM) <- c("10 paths", "100 paths", "1000 paths", "5000 paths", "10000 paths")
+rownames(results_b_i_EM) <- c("5 steps", "10 steps", "100 steps", "1000 steps")
+colnames(results_b_i_EM) <- c("10 paths", "100 paths", "1000 paths", "5000 paths", "10000 paths")
 
 results_b_i_Mil <- as.data.frame(mc_mat_Mil)
-rownames(mc_results_Mil) <- c("5 steps", "10 steps", "100 steps", "1000 steps")
-colnames(mc_results_Mil) <- c("10 paths", "100 paths", "1000 paths", "5000 paths", "10000 paths")
+rownames(results_b_i_Mil) <- c("5 steps", "10 steps", "100 steps", "1000 steps")
+colnames(results_b_i_Mil) <- c("10 paths", "100 paths", "1000 paths", "5000 paths", "10000 paths")
 
-print(mc_results_EM)
-print(mc_results_Mil)
+print(results_b_i_EM)
+print(results_b_i_Mil)
 
 # There is a higher prevalence of results = 0 for the 10 paths
 
@@ -174,7 +174,7 @@ d1 <- (log(S0/K) + maturity * (r + theta / 2)) / (sqrt(theta) * sqrt(maturity))
 d2 <- d1 - sqrt(theta) * sqrt(maturity)
 # European Put option in the Black-Scholes market
 price_BS <- pnorm(-d2) * K * exp(-r * maturity) - pnorm(-d1) * S0
-print(price_BS)
+cat("European put price for the Black-Scholes model is ", price_BS, "\n")
 
 # # Comment about b (ii) vs b (i)
 # In the Black-Scholes model volatility is set at sqrt(0.06),
@@ -216,8 +216,8 @@ print(results_c_i)
 # values, since the Monte Carlo estimation is done with a mean, this reduces the
 # final result.
 
-results_b_i <- c(mc_results_EM[4, 5], mc_results_Mil[4, 5])
-price_c_i <- c(avg_price_c_EM, avg_price_c_Mil)
+results_b_i <- c(results_b_i_EM[4, 5], results_b_i_Mil[4, 5])
+price_c_i <- c(price_c_EM, price_c_Mil)
 mc_bc_compare <- as.data.frame(matrix(data = c(price_c_i, results_b_i), nrow = 2, ncol = 2, byrow = FALSE))
 colnames(mc_bc_compare) <- c("Up-and-out put", "Conventional put")
 rownames(mc_bc_compare) <- c("Euler-Maruyama", "Milstein")
@@ -235,11 +235,18 @@ se_c_EM <- sd(payoff_c_EM) / sqrt(M_c)
 se_c_Mil <- sd(payoff_c_Mil) / sqrt(M_c)
 z <- qnorm(0.975)
 
-CI_c_EM <- c(avg_price_c_EM - z * se_c_EM, avg_price_c_EM + z * se_c_EM)
-CI_c_Mil <- c(avg_price_c_Mil - z * se_c_Mil, avg_price_c_Mil + z * se_c_Mil)
+CI_c_EM <- c(price_c_EM - z * se_c_EM, price_c_EM + z * se_c_EM)
+CI_c_Mil <- c(price_c_Mil - z * se_c_Mil, price_c_Mil + z * se_c_Mil)
 
-cat("Confidence interval for the Euler-Maruyama approach is [", CI_c_EM[1], ", ", CI_c_EM[2], "]\n")
-cat("Confidence interval for the Milstein approach is [", CI_c_Mil[1], ", ", CI_c_Mil[2], "]\n")
+results_c_ii <- data.frame(
+  Price = c(price_c_EM, price_c_Mil),
+  SE = c(se_c_EM, se_c_Mil),
+  CI_Lower = c(CI_c_EM[1], CI_c_Mil[1]),
+  CI_Upper = c(CI_c_EM[2], CI_c_Mil[2]),
+  row.names = c("Euler-Maruyama", "Milstein")
+)
+
+print(results_c_ii)
 
 
 # (c) (iii)
@@ -263,7 +270,7 @@ for (i in 1:length(N_c_iii)) {
   price_c_iii[2,i] <- mean(payoff_c_iii_Mil)
 }
 
-results_c_iii <- as.data.frame(avg_price_c_iii)
+results_c_iii <- as.data.frame(price_c_iii)
 rownames(results_c_iii) <- c("Euler-Maruyama", "Milstein")
 colnames(results_c_iii) <- c("N = 10", "N = 50", "N = 100", "N = 500", "N = 1000", "N = 2000")
 
@@ -293,8 +300,8 @@ Y_pilot_Mil <- payoff_mat(mat_pilot_Mil, K, BU, r, maturity)
 b_star_EM <- cov(Y_pilot_EM, S_T_pilot_EM) / var(S_T_pilot_EM)
 b_star_Mil <- cov(Y_pilot_Mil, S_T_pilot_Mil) / var(S_T_pilot_Mil)
 
-print(b_star_EM)
-print(b_star_Mil)
+cat("Estimated optimal control coefficient for the Euler-Maruyama approach is ", b_star_EM, "\n")
+cat("Estimated optimal control coefficient for the Milstein approach is ", b_star_Mil, "\n")
 
 # (d) (ii)
 
@@ -351,8 +358,8 @@ print(results_d_ii)
 
 # (d) (iii)
 
-mat_pilot_anti_EM <- SVEM(S0, V0, r, xi, theta, kappa, rho, M_pilot, N_pilot, maturity, at = TRUE)
-mat_pilot_anti_Mil <- SVMil(S0, V0, r, xi, theta, kappa, rho, M_pilot, N_pilot, maturity, at = TRUE)
+mat_pilot_anti_EM <- SVEM(S0, V0, r, xi, theta, kappa, rho, M_pilot, N_pilot, maturity, antithetic = TRUE)
+mat_pilot_anti_Mil <- SVMil(S0, V0, r, xi, theta, kappa, rho, M_pilot, N_pilot, maturity, antithetic = TRUE)
 
 S_T_pilot_raw_EM <- mat_pilot_anti_EM[nrow(mat_pilot_anti_EM), ]
 S_T_pilot_raw_Mil <- mat_pilot_anti_Mil[nrow(mat_pilot_anti_Mil), ]
@@ -369,11 +376,11 @@ Y_pilot_anti_Mil <- (Y_pilot_raw_Mil[1:(M_pilot / 2)] + Y_pilot_raw_Mil[(M_pilot
 b_star_anti_EM <- cov(Y_pilot_anti_EM, S_T_pilot_anti_EM) / var(S_T_pilot_anti_EM)
 b_star_anti_Mil <- cov(Y_pilot_anti_Mil, S_T_pilot_anti_Mil) / var(S_T_pilot_anti_Mil)
 
-print(b_star_anti_EM)
-print(b_star_anti_Mil)
+cat("Estimated antithetic control coefficient for the Euler-Maruyama approach is ", b_star_anti_EM, "\n")
+cat("Estimated antithetic control coefficient for the Milstein approach is ", b_star_anti_Mil, "\n")
 
-mat_d_anti_EM <- SVEM(S0, V0, r, xi, theta, kappa, rho, M_d, N_d, maturity, at = TRUE)
-mat_d_anti_Mil <- SVMil(S0, V0, r, xi, theta, kappa, rho, M_d, N_d, maturity, at = TRUE)
+mat_d_anti_EM <- SVEM(S0, V0, r, xi, theta, kappa, rho, M_d, N_d, maturity, antithetic = TRUE)
+mat_d_anti_Mil <- SVMil(S0, V0, r, xi, theta, kappa, rho, M_d, N_d, maturity, antithetic = TRUE)
 
 S_T_d_raw_EM <- mat_d_anti_EM[nrow(mat_d_anti_EM), ]
 S_T_d_raw_Mil <- mat_d_anti_Mil[nrow(mat_d_anti_Mil), ]
