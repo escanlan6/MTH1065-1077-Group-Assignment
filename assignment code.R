@@ -56,7 +56,7 @@ SVEM <- function(S0, V0, r, xi, theta, kappa, rho, M, N, maturity, antithetic = 
   S_mat[1, ] <- S0
   V_mat[1, ] <- V0
 
-  # Correlated Brownian motions
+  # Correlated Brownian increments
   dW <- BM(rho, maturity, N, M, antithetic)
   dWv <- matrix(dW$W_v, nrow = N, ncol = M)
   dWs <- matrix(dW$W_s, nrow = N, ncol = M)
@@ -93,7 +93,7 @@ SVMil <- function(S0, V0, r, xi, theta, kappa, rho, M, N, maturity, antithetic =
   S_mat[1, ] <- S0
   V_mat[1, ] <- V0
 
-  # Correlated Brownian motions
+  # Correlated Brownian increments
   dW <- BM(rho, maturity, N, M, antithetic)
   dWv <- matrix(dW$W_v, nrow = N, ncol = M)
   dWs <- matrix(dW$W_s, nrow = N, ncol = M)
@@ -168,18 +168,18 @@ print(results_b_i_Mil)
 
 # (b) (ii)
 
-# Black-Scholes version calculation (sigma = sqrt(V_i) = sqrt(theta))
+# Black-Scholes version calculation (sigma = sqrt(V_t) = sqrt(theta))
 d1 <- (log(S0/K) + maturity * (r + theta / 2)) / (sqrt(theta) * sqrt(maturity))
 d2 <- d1 - sqrt(theta) * sqrt(maturity)
 # European Put option in the Black-Scholes market
 price_BS <- pnorm(-d2) * K * exp(-r * maturity) - pnorm(-d1) * S0
 cat("European put price for the Black-Scholes model is ", price_BS, "\n")
 
-# # Comment about b (ii) vs b (i)
-# In the Black-Scholes model volatility is set at sqrt(0.06),
-# compared to a much higher initial volatility of sqrt(0.3) in the Monte Carlo simulation in (i)
+# b (ii) vs b (i):
+# In the Black-Scholes model volatility is set at sqrt(0.06), compared to a much higher
+# initial volatility of sqrt(0.3) in the Monte Carlo simulation in (i). 
 # This leads to the put price for Black-Scholes being significantly lower
-# than the Monte Carlo simulations
+# than the Monte Carlo simulations (~16.8 vs ~10.7)
 
 
 # Payoff function defined for parts (c) and (d)
