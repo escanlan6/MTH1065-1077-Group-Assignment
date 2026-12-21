@@ -1,5 +1,5 @@
-# MTH1077 Group Assignment - Up-and-out put - Eoghan Scanlan and Emma Hopkins
-# Group number = 6 -> a = 8
+# MTH1077 Group Assignment
+# Eoghan Scanlan and Emma Hopkins
 
 # set.seed(2026)
 # Defining all variables
@@ -211,13 +211,15 @@ rownames(results_c_i) <- c("Euler-Maruyama", "Milstein")
 
 print(results_c_i)
 
-# The average result of the up-and-out put reflects a large quantity of zeroes and several more higher
-# values, since the Monte Carlo estimation is done with a mean, this reduces the
-# final result.
+# The average result of the up-and-out put reflects a large quantity 
+# of zeroes and several more higher values, since the Monte Carlo estimation
+# is done with a mean, this reduces the final result.
 
 results_b_i <- c(results_b_i_EM[4, 5], results_b_i_Mil[4, 5])
 price_c_i <- c(price_c_EM, price_c_Mil)
-mc_bc_compare <- as.data.frame(matrix(data = c(price_c_i, results_b_i), nrow = 2, ncol = 2, byrow = FALSE))
+mc_bc_compare <- as.data.frame(
+  matrix(data = c(price_c_i, results_b_i), nrow = 2, ncol = 2, byrow = FALSE)
+)
 colnames(mc_bc_compare) <- c("Up-and-out put", "Conventional put")
 rownames(mc_bc_compare) <- c("Euler-Maruyama", "Milstein")
 print(mc_bc_compare)
